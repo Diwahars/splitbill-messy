@@ -1,7 +1,9 @@
+import re
+from decimal import Decimal
+
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
-from app.currency_utils import to_float
 from app.db import get_group, insert_expense, list_expenses
 from app.exceptions import swallow
 from app.models import expense_payload
@@ -21,7 +23,9 @@ def _check_expense(payload, members):
     if payer not in members:
         raise ValueError("payer")
     raw_amount = payload.get("amount")
-    amount = to_float(raw_amount)
+    if not isinstance(raw_amount, str) or not re.fullmatch(r"\d+(\.\d{1,2})?", raw_amount.strip()):
+        raise ValueError("amount")
+    amount = Decimal(raw_amount.strip())
     if amount <= 0:
         raise ValueError("amount")
     description = payload.get("description") or ""
